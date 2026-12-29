@@ -34,7 +34,9 @@ Notes about yaml2xlsx
 
 * Requires: gem install rubyXL
 * Needs an excel template
+* Use separate files for the SXL (`xlsx2yaml.rb --sxl`) and site configuration (`xlsx2yaml.rb --site`).
 * The Excel file is written to "output.xlsx"
+* Run `ruby test_yaml2xlsx.rb` with minitest and the requirements for create_template.py to test the conversion.
 
 Only SXL's for RSMP <= 3.2.1 is supported.
 
