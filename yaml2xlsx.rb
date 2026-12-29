@@ -10,6 +10,14 @@ require 'optparse'
 @return_value_no=2
 @return_value_start_col=4
 
+def read_yaml(path, option)
+  data = YAML.load_file(path)
+  abort("#{option}: expected a YAML mapping in #{path}") unless data.is_a?(Hash)
+  data
+rescue Psych::SyntaxError, SystemCallError => e
+  abort("#{option}: #{e.message}")
+end
+
 def set_cell(sheet, col, row, string)
   return if string == nil
   col -= 1
@@ -79,11 +87,26 @@ abort("--template needs to be set") if options[:template].nil?
 abort("--sxl needs to be set") if options[:sxl].nil?
 abort("--site needs to be set") if options[:site].nil?
 
-workbook = RubyXL::Parser.parse(options[:template])
+objects = read_yaml(options[:sxl], "--sxl")
+abort("--sxl needs a 'meta' mapping") unless objects["meta"].is_a?(Hash)
+abort("--sxl needs an 'objects' mapping") unless objects["objects"].is_a?(Hash)
+objects["objects"].each { |type, definition|
+  abort("--sxl: expected a mapping for object type '#{type}'") unless definition.is_a?(Hash)
+}
 
-# Read yaml
-objects = YAML.load_file(options[:sxl])
-site = YAML.load_file(options[:site])
+site = read_yaml(options[:site], "--site")
+abort("--site needs a 'sites' mapping (use xlsx2yaml.rb --site)") unless site["sites"].is_a?(Hash)
+site["sites"].each { |name, config|
+  unless config.is_a?(Hash) && config["objects"].is_a?(Hash)
+    abort("--site: site '#{name}' needs an 'objects' mapping for RSMP 3.2.1 or earlier")
+  end
+  config["objects"].each { |type, instances|
+    abort("--site: object type '#{type}' at '#{name}' is missing from --sxl") unless objects["objects"].key?(type)
+    abort("--site: expected a mapping for '#{type}' at '#{name}'") unless instances.is_a?(Hash)
+  }
+}
+
+workbook = RubyXL::Parser.parse(options[:template])
 
 # Version
 sheet = workbook['Version']
