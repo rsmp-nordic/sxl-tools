@@ -219,6 +219,11 @@ def print_object_types():
         print('   ' + line)
     print("")
 
+def rst_bullet_list(values):
+    if not isinstance(values, list):
+        return ""
+    return "\n".join(f"* {value}" for value in values)
+
 def print_aggregated_status():
     print("")
     print("Aggregated status")
@@ -233,32 +238,16 @@ def print_aggregated_status():
     for object_name,object in yaml_sxl['objects'].items():
         if "aggregated_status" in object:
 
-            # Functional position
-            fP = ""
-            if "functional_position" in object and object['functional_position']:
-                fP_list = []
-                if type(object['functional_position']) is list:
-                    for pos in object['functional_position']:
-                        fP_list.append("-" + pos)
-                fP = " |br|\n".join(fP_list)
+            positions = object.get('functional_position')
+            states = object.get('functional_state')
+            notes = []
+            if not positions:
+                notes.append("functionalPosition not used (set to null)")
+            if not states:
+                notes.append("functionalState not used (set to null)")
 
-            # Functional state
-            fS = ""
-            if "functional_state" in object and object['functional_state']:
-                fS_list = []
-                if type(object['functional_state']) is list:
-                    for pos in object['functional_state']:
-                        fS_list.append("-" + pos)
-                fS = " |br|\n".join(fS_list)
-
-            # Aggregated status description
-            as_desc = ""
-            if not object['functional_position']:
-                as_desc = "functionalPosition not used (set to null)"
-            if not object['functional_state']:
-                as_desc += " |br|\nfunctionalState not used (set to null)"
-
-            agg_status.append([object_name, fP, fS, as_desc])
+            agg_status.append([object_name, rst_bullet_list(positions),
+                               rst_bullet_list(states), " |br|\n".join(notes)])
 
     for line in tabulate(agg_status, headers="firstrow", tablefmt="rst").splitlines():
         print('   ' + line)
